@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gomoku Practice</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Gomoku Practice</h1>
+        <div class="controls">
+            <button id="mode-alt" class="mode-btn active" type="button">Alternating</button>
+            <button id="mode-single" class="mode-btn" type="button">Single color</button>
+            <button id="mode-record" class="mode-btn" type="button">Record</button>
+            <button id="clear" type="button">Clear</button>
+            <button id="undo" type="button" hidden>Undo</button>
+        </div>
+        <div id="status" aria-live="polite"></div>
+        <p class="hint" id="hint">Click an intersection to place a stone. Click a stone to remove it.</p>
+    </header>
+    <main>
+        <section class="board-container">
+            <div id="replay-controls" class="replay-controls" hidden>
+                <button id="replay-first" type="button" aria-label="First move" title="First (Home)">&#x23ee;</button>
+                <button id="replay-prev" type="button" aria-label="Previous move" title="Previous (\u2190)">&#x25c0;</button>
+                <input type="range" id="replay-slider" min="0" max="0" value="0" step="1" aria-label="Move position">
+                <button id="replay-next" type="button" aria-label="Next move" title="Next (\u2192)">&#x25b6;</button>
+                <button id="replay-last" type="button" aria-label="Last move" title="Last (End)">&#x23ed;</button>
+                <span id="replay-counter" class="replay-counter">0 / 0</span>
+            </div>
+            <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gomoku board"></svg>
+        </section>
+        <aside class="library" aria-label="Library">
+            <section class="library-section">
+                <div class="library-header">
+                    <h2>Shapes</h2>
+                    <button id="save-shape" type="button" disabled>Save current</button>
+                </div>
+                <ul id="shapes-list" class="library-list" aria-live="polite"></ul>
+            </section>
+            <section class="library-section">
+                <h2>Games</h2>
+                <ul id="games-list" class="library-list" aria-live="polite"></ul>
+            </section>
+        </aside>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>
