@@ -8,44 +8,147 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <h1>Gomoku Practice</h1>
-        <div class="controls">
-            <button id="mode-alt" class="mode-btn active" type="button">Alternating</button>
-            <button id="mode-single" class="mode-btn" type="button">Single color</button>
-            <button id="mode-record" class="mode-btn" type="button">Record</button>
-            <button id="clear" type="button">Clear</button>
-            <button id="undo" type="button" hidden>Undo</button>
+    <aside class="sidebar" aria-label="Sidebar">
+        <div class="brand">
+            <span class="brand-title">Gomoku</span>
         </div>
-        <div id="status" aria-live="polite"></div>
-        <p class="hint" id="hint">Click an intersection to place a stone. Click a stone to remove it.</p>
-    </header>
-    <main>
-        <section class="board-container">
-            <div id="replay-controls" class="replay-controls" hidden>
-                <button id="replay-first" type="button" aria-label="First move" title="First (Home)">&#x23ee;</button>
-                <button id="replay-prev" type="button" aria-label="Previous move" title="Previous (\u2190)">&#x25c0;</button>
+        <nav class="sidebar-nav" aria-label="Primary">
+            <button type="button" data-view="play"><span>Play</span></button>
+            <button type="button" data-view="games"><span>Games</span><span class="count" id="count-games"></span></button>
+            <button type="button" data-view="shapes"><span>Shapes</span><span class="count" id="count-shapes"></span></button>
+        </nav>
+
+        <section class="play-only" id="play-sidebar">
+            <div class="mode-group" id="mode-group">
+                <button type="button" id="mode-alt" class="mode-btn active" data-mode="alternating">Alt</button>
+                <button type="button" id="mode-single" class="mode-btn" data-mode="single">Single</button>
+                <button type="button" id="mode-record" class="mode-btn" data-mode="record">Record</button>
+                <button type="button" id="mode-ai" class="mode-btn" data-mode="ai">Play AI</button>
+            </div>
+            <div class="replay-controls" id="replay-controls">
+                <div class="row">
+                    <button id="replay-first" type="button" aria-label="First move" title="First">&#x23ee;</button>
+                    <button id="replay-prev" type="button" aria-label="Previous move" title="Previous">&#x25c0;</button>
+                    <button id="replay-next" type="button" aria-label="Next move" title="Next">&#x25b6;</button>
+                    <button id="replay-last" type="button" aria-label="Last move" title="Last">&#x23ed;</button>
+                </div>
                 <input type="range" id="replay-slider" min="0" max="0" value="0" step="1" aria-label="Move position">
-                <button id="replay-next" type="button" aria-label="Next move" title="Next (\u2192)">&#x25b6;</button>
-                <button id="replay-last" type="button" aria-label="Last move" title="Last (End)">&#x23ed;</button>
                 <span id="replay-counter" class="replay-counter">0 / 0</span>
             </div>
-            <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gomoku board"></svg>
+            <div class="actions">
+                <button type="button" id="undo" hidden>Undo</button>
+                <button type="button" id="clear">Clear</button>
+                <button type="button" id="save-shape" disabled>Save current</button>
+            </div>
         </section>
-        <aside class="library" aria-label="Library">
-            <section class="library-section">
-                <div class="library-header">
-                    <h2>Shapes</h2>
-                    <button id="save-shape" type="button" disabled>Save current</button>
-                </div>
-                <ul id="shapes-list" class="library-list" aria-live="polite"></ul>
-            </section>
-            <section class="library-section">
+
+        <section class="status">
+            <div id="status" aria-live="polite"></div>
+            <p class="hint" id="hint">Click an intersection to place a stone. Click a stone to remove it.</p>
+            <div id="eval-line" hidden></div>
+        </section>
+
+        <button type="button" class="settings" id="open-settings" title="Settings" aria-label="Settings">&#x2699;</button>
+    </aside>
+
+    <main class="stage" aria-label="Stage">
+        <section id="play-stage" class="stage-view stage-play">
+            <div class="board-wrap">
+                <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gomoku board"></svg>
+            </div>
+        </section>
+
+        <section id="games-stage" class="stage-view library" hidden>
+            <header class="library-header">
                 <h2>Games</h2>
-                <ul id="games-list" class="library-list" aria-live="polite"></ul>
-            </section>
-        </aside>
+                <input type="search" id="games-search" class="library-search" placeholder="Search games..." autocomplete="off">
+            </header>
+            <div class="library-filters" id="games-filters">
+                <button type="button" class="chip active" data-filter="ai" data-value="">All</button>
+                <button type="button" class="chip" data-filter="ai" data-value="1">AI</button>
+                <button type="button" class="chip" data-filter="ai" data-value="0">Record</button>
+                <select id="games-difficulty" class="chip-select" aria-label="Difficulty">
+                    <option value="">Any difficulty</option>
+                    <option value="beginner">Beginner</option>
+                    <option value="casual">Casual</option>
+                    <option value="medium">Medium</option>
+                    <option value="strong">Strong</option>
+                    <option value="master">Master</option>
+                </select>
+                <select id="games-winner" class="chip-select" aria-label="Winner">
+                    <option value="">Any winner</option>
+                    <option value="black">Black</option>
+                    <option value="white">White</option>
+                    <option value="none">No winner</option>
+                </select>
+            </div>
+            <ul id="games-list" class="library-list" aria-live="polite"></ul>
+            <div id="games-footer" class="library-footer" hidden></div>
+        </section>
+
+        <section id="shapes-stage" class="stage-view library" hidden>
+            <header class="library-header">
+                <h2>Shapes</h2>
+                <input type="search" id="shapes-search" class="library-search" placeholder="Search shapes..." autocomplete="off">
+            </header>
+            <ul id="shapes-list" class="library-list" aria-live="polite"></ul>
+            <div id="shapes-footer" class="library-footer" hidden></div>
+        </section>
     </main>
+
+    <dialog id="new-ai-dialog" class="dialog">
+        <form method="dialog" id="new-ai-form" class="dialog-body">
+            <h3 class="dialog-title">New AI Game</h3>
+            <label class="dialog-field">
+                <span>Name</span>
+                <input id="ai-name" type="text" required maxlength="255" autocomplete="off">
+            </label>
+            <fieldset class="dialog-field">
+                <legend>Your color</legend>
+                <label><input type="radio" name="ai-color" value="black" checked> Black</label>
+                <label><input type="radio" name="ai-color" value="white"> White</label>
+            </fieldset>
+            <label class="dialog-field">
+                <span>Difficulty</span>
+                <select id="ai-difficulty">
+                    <option value="beginner">Beginner</option>
+                    <option value="casual">Casual</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="strong">Strong</option>
+                    <option value="master">Master</option>
+                </select>
+            </label>
+            <div class="dialog-actions">
+                <button type="submit" id="ai-cancel" value="cancel">Cancel</button>
+                <button type="submit" id="ai-start" value="submit">Start</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="dialog">
+        <form method="dialog" class="dialog-body">
+            <h3 class="dialog-title title"></h3>
+            <p class="dialog-message message"></p>
+            <div class="dialog-actions">
+                <button type="submit" class="cancel" value="cancel">Cancel</button>
+                <button type="submit" class="confirm" value="confirm">OK</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="settings-dialog" class="dialog">
+        <form method="dialog" class="dialog-body">
+            <h3 class="dialog-title">Settings</h3>
+            <label class="dialog-field dialog-toggle">
+                <input type="checkbox" id="debug-eval">
+                <span>Show engine eval (AI mode)</span>
+            </label>
+            <div class="dialog-actions">
+                <button type="submit" value="close">Close</button>
+            </div>
+        </form>
+    </dialog>
+
     <script src="app.js"></script>
 </body>
 </html>
