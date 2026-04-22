@@ -11,10 +11,12 @@ import (
 type Querier interface {
 	AppendMove(ctx context.Context, arg AppendMoveParams) (Move, error)
 	CountMovesByGame(ctx context.Context, gameID int64) (int64, error)
+	CreateAIGame(ctx context.Context, arg CreateAIGameParams) (Game, error)
 	CreateGame(ctx context.Context, name string) (Game, error)
 	CreateShape(ctx context.Context, arg CreateShapeParams) (Shape, error)
 	DeleteGame(ctx context.Context, id int64) (int64, error)
 	DeleteLastMove(ctx context.Context, gameID int64) (int64, error)
+	DeleteLastNMoves(ctx context.Context, arg DeleteLastNMovesParams) (int64, error)
 	DeleteShape(ctx context.Context, id int64) (int64, error)
 	GetGame(ctx context.Context, id int64) (Game, error)
 	GetShape(ctx context.Context, id int64) (Shape, error)
@@ -23,6 +25,7 @@ type Querier interface {
 	ListShapes(ctx context.Context) ([]ListShapesRow, error)
 	RenameGame(ctx context.Context, arg RenameGameParams) (Game, error)
 	RenameShape(ctx context.Context, arg RenameShapeParams) (Shape, error)
+	SetGameWinner(ctx context.Context, arg SetGameWinnerParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

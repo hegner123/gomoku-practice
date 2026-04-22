@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"gomoku-practice/internal/ai"
 	"gomoku-practice/internal/db"
 )
 
@@ -24,6 +25,7 @@ func main() {
 	addr := flag.String("addr", ":8080", "listen address")
 	dbFlag := flag.String("db", "", "sqlite db path (default: $HOME/.local/share/gomoku-practice/gomoku.db)")
 	migrateCmd := flag.String("migrate", "", "run migration command (up|down|status|reset|version) and exit")
+	aiCacheSize := flag.Int("ai-cache-size", ai.DefaultCacheSize, "max engines cached in-memory for AI games")
 	flag.Parse()
 
 	dbPath := *dbFlag
@@ -64,7 +66,8 @@ func main() {
 	}
 
 	queries := db.New(database)
-	handler, err := buildHandler(database, queries)
+	adapter := ai.NewAdapter(database, queries, *aiCacheSize)
+	handler, err := buildHandler(database, queries, adapter)
 	if err != nil {
 		slog.Error("build handler", "err", err)
 		os.Exit(1)
@@ -86,7 +89,7 @@ func main() {
 	}
 }
 
-func buildHandler(database *sql.DB, queries *db.Queries) (http.Handler, error) {
+func buildHandler(database *sql.DB, queries *db.Queries, adapter *ai.Adapter) (http.Handler, error) {
 	staticSub, err := fs.Sub(staticFS, "static")
 	if err != nil {
 		return nil, err
@@ -96,6 +99,7 @@ func buildHandler(database *sql.DB, queries *db.Queries) (http.Handler, error) {
 	mux.HandleFunc("/health", healthHandler(database))
 	registerShapeRoutes(mux, queries)
 	registerGameRoutes(mux, queries)
+	registerAIRoutes(mux, adapter)
 	return mux, nil
 }
 

@@ -190,13 +190,18 @@ func handleAppendMove(queries *db.Queries) http.HandlerFunc {
 		ctx, cancel := context.WithTimeout(r.Context(), dbOpTimeout)
 		defer cancel()
 
-		if _, err := queries.GetGame(ctx, id); err != nil {
+		existing, err := queries.GetGame(ctx, id)
+		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				writeError(w, http.StatusNotFound, "game not found")
 				return
 			}
 			slog.Error("get game", "err", err, "id", id)
 			writeError(w, http.StatusInternalServerError, "could not verify game")
+			return
+		}
+		if existing.AiEnabled == 1 {
+			writeError(w, http.StatusConflict, "AI game: use /ai/move")
 			return
 		}
 
@@ -224,6 +229,20 @@ func handleDeleteLastMove(queries *db.Queries) http.HandlerFunc {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), dbOpTimeout)
 		defer cancel()
+		existing, err := queries.GetGame(ctx, id)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				writeError(w, http.StatusNotFound, "game not found")
+				return
+			}
+			slog.Error("get game", "err", err, "id", id)
+			writeError(w, http.StatusInternalServerError, "could not verify game")
+			return
+		}
+		if existing.AiEnabled == 1 {
+			writeError(w, http.StatusConflict, "AI game: use /ai/undo")
+			return
+		}
 		count, err := queries.DeleteLastMove(ctx, id)
 		if err != nil {
 			slog.Error("delete last move", "err", err, "game_id", id)

@@ -25,3 +25,12 @@ WHERE rowid = (
     ORDER BY m.move_number DESC
     LIMIT 1
 );
+
+-- name: DeleteLastNMoves :execrows
+DELETE FROM moves
+WHERE rowid IN (
+    SELECT m.rowid FROM moves AS m
+    WHERE m.game_id = ?1
+    ORDER BY m.move_number DESC
+    LIMIT ?2
+);

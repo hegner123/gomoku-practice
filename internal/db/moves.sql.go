@@ -76,6 +76,29 @@ func (q *Queries) DeleteLastMove(ctx context.Context, gameID int64) (int64, erro
 	return result.RowsAffected()
 }
 
+const deleteLastNMoves = `-- name: DeleteLastNMoves :execrows
+DELETE FROM moves
+WHERE rowid IN (
+    SELECT m.rowid FROM moves AS m
+    WHERE m.game_id = ?1
+    ORDER BY m.move_number DESC
+    LIMIT ?2
+)
+`
+
+type DeleteLastNMovesParams struct {
+	GameID int64 `json:"game_id"`
+	Limit  int64 `json:"limit"`
+}
+
+func (q *Queries) DeleteLastNMoves(ctx context.Context, arg DeleteLastNMovesParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteLastNMoves, arg.GameID, arg.Limit)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const listMovesByGame = `-- name: ListMovesByGame :many
 SELECT game_id, move_number, "row", col, color, created_at FROM moves
 WHERE game_id = ?

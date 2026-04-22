@@ -5,10 +5,16 @@
 package db
 
 type Game struct {
-	ID        int64  `json:"id"`
-	Name      string `json:"name"`
-	CreatedAt string `json:"created_at"`
-	UpdatedAt string `json:"updated_at"`
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	CreatedAt  string `json:"created_at"`
+	UpdatedAt  string `json:"updated_at"`
+	AiEnabled  int64  `json:"ai_enabled"`
+	HumanColor string `json:"human_color"`
+	Difficulty string `json:"difficulty"`
+	Rules      string `json:"rules"`
+	Seed       int64  `json:"seed"`
+	Winner     string `json:"winner"`
 }
 
 type Move struct {

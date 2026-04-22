@@ -1,0 +1,16 @@
+-- +goose Up
+ALTER TABLE games ADD COLUMN ai_enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE games ADD COLUMN human_color TEXT NOT NULL DEFAULT '';
+ALTER TABLE games ADD COLUMN difficulty TEXT NOT NULL DEFAULT '';
+ALTER TABLE games ADD COLUMN rules TEXT NOT NULL DEFAULT 'freestyle';
+ALTER TABLE games ADD COLUMN seed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE games ADD COLUMN winner TEXT NOT NULL DEFAULT ''
+    CHECK (winner IN ('', 'black', 'white', 'draw'));
+
+-- +goose Down
+ALTER TABLE games DROP COLUMN winner;
+ALTER TABLE games DROP COLUMN seed;
+ALTER TABLE games DROP COLUMN rules;
+ALTER TABLE games DROP COLUMN difficulty;
+ALTER TABLE games DROP COLUMN human_color;
+ALTER TABLE games DROP COLUMN ai_enabled;

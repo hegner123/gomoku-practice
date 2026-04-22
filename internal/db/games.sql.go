@@ -9,8 +9,48 @@ import (
 	"context"
 )
 
+const createAIGame = `-- name: CreateAIGame :one
+INSERT INTO games (
+    name, ai_enabled, human_color, difficulty, rules, seed
+) VALUES (
+    ?, 1, ?, ?, ?, ?
+) RETURNING id, name, created_at, updated_at, ai_enabled, human_color, difficulty, rules, seed, winner
+`
+
+type CreateAIGameParams struct {
+	Name       string `json:"name"`
+	HumanColor string `json:"human_color"`
+	Difficulty string `json:"difficulty"`
+	Rules      string `json:"rules"`
+	Seed       int64  `json:"seed"`
+}
+
+func (q *Queries) CreateAIGame(ctx context.Context, arg CreateAIGameParams) (Game, error) {
+	row := q.db.QueryRowContext(ctx, createAIGame,
+		arg.Name,
+		arg.HumanColor,
+		arg.Difficulty,
+		arg.Rules,
+		arg.Seed,
+	)
+	var i Game
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.AiEnabled,
+		&i.HumanColor,
+		&i.Difficulty,
+		&i.Rules,
+		&i.Seed,
+		&i.Winner,
+	)
+	return i, err
+}
+
 const createGame = `-- name: CreateGame :one
-INSERT INTO games (name) VALUES (?) RETURNING id, name, created_at, updated_at
+INSERT INTO games (name) VALUES (?) RETURNING id, name, created_at, updated_at, ai_enabled, human_color, difficulty, rules, seed, winner
 `
 
 func (q *Queries) CreateGame(ctx context.Context, name string) (Game, error) {
@@ -21,6 +61,12 @@ func (q *Queries) CreateGame(ctx context.Context, name string) (Game, error) {
 		&i.Name,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AiEnabled,
+		&i.HumanColor,
+		&i.Difficulty,
+		&i.Rules,
+		&i.Seed,
+		&i.Winner,
 	)
 	return i, err
 }
@@ -38,7 +84,7 @@ func (q *Queries) DeleteGame(ctx context.Context, id int64) (int64, error) {
 }
 
 const getGame = `-- name: GetGame :one
-SELECT id, name, created_at, updated_at FROM games WHERE id = ? LIMIT 1
+SELECT id, name, created_at, updated_at, ai_enabled, human_color, difficulty, rules, seed, winner FROM games WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetGame(ctx context.Context, id int64) (Game, error) {
@@ -49,12 +95,19 @@ func (q *Queries) GetGame(ctx context.Context, id int64) (Game, error) {
 		&i.Name,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AiEnabled,
+		&i.HumanColor,
+		&i.Difficulty,
+		&i.Rules,
+		&i.Seed,
+		&i.Winner,
 	)
 	return i, err
 }
 
 const listGames = `-- name: ListGames :many
 SELECT g.id, g.name, g.created_at, g.updated_at,
+       g.ai_enabled, g.human_color, g.difficulty, g.winner,
        CAST(COUNT(m.move_number) AS INTEGER) AS move_count
 FROM games g
 LEFT JOIN moves m ON m.game_id = g.id
@@ -63,11 +116,15 @@ ORDER BY g.created_at DESC
 `
 
 type ListGamesRow struct {
-	ID        int64  `json:"id"`
-	Name      string `json:"name"`
-	CreatedAt string `json:"created_at"`
-	UpdatedAt string `json:"updated_at"`
-	MoveCount int64  `json:"move_count"`
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	CreatedAt  string `json:"created_at"`
+	UpdatedAt  string `json:"updated_at"`
+	AiEnabled  int64  `json:"ai_enabled"`
+	HumanColor string `json:"human_color"`
+	Difficulty string `json:"difficulty"`
+	Winner     string `json:"winner"`
+	MoveCount  int64  `json:"move_count"`
 }
 
 func (q *Queries) ListGames(ctx context.Context) ([]ListGamesRow, error) {
@@ -84,6 +141,10 @@ func (q *Queries) ListGames(ctx context.Context) ([]ListGamesRow, error) {
 			&i.Name,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AiEnabled,
+			&i.HumanColor,
+			&i.Difficulty,
+			&i.Winner,
 			&i.MoveCount,
 		); err != nil {
 			return nil, err
@@ -103,7 +164,7 @@ const renameGame = `-- name: RenameGame :one
 UPDATE games
 SET name = ?, updated_at = datetime('now')
 WHERE id = ?
-RETURNING id, name, created_at, updated_at
+RETURNING id, name, created_at, updated_at, ai_enabled, human_color, difficulty, rules, seed, winner
 `
 
 type RenameGameParams struct {
@@ -119,6 +180,31 @@ func (q *Queries) RenameGame(ctx context.Context, arg RenameGameParams) (Game, e
 		&i.Name,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AiEnabled,
+		&i.HumanColor,
+		&i.Difficulty,
+		&i.Rules,
+		&i.Seed,
+		&i.Winner,
 	)
 	return i, err
+}
+
+const setGameWinner = `-- name: SetGameWinner :execrows
+UPDATE games
+SET winner = ?, updated_at = datetime('now')
+WHERE id = ?
+`
+
+type SetGameWinnerParams struct {
+	Winner string `json:"winner"`
+	ID     int64  `json:"id"`
+}
+
+func (q *Queries) SetGameWinner(ctx context.Context, arg SetGameWinnerParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setGameWinner, arg.Winner, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
